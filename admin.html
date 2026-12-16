@@ -496,8 +496,7 @@ th{
 
   .main{
     margin-left:0;
-    width:100%;
-    padding:18px;
+    width:100%;    padding:18px;
   }
 
   .mobile-menu{
@@ -704,25 +703,27 @@ Logout
 
 <div class="card">
 <div class="card-label">Services</div>
-<div class="card-value">9</div>
+<div class="card-value" id="statServices">—</div>
 </div>
 
 <div class="card">
 <div class="card-label">Portfolio Projects</div>
-<div class="card-value">3</div>
+<div class="card-value" id="statPortfolio">—</div>
 </div>
 
 <div class="card">
 <div class="card-label">Enquiries</div>
-<div class="card-value">0</div>
+<div class="card-value" id="statEnquiries">—</div>
 </div>
 
 <div class="card">
 <div class="card-label">Active Discounts</div>
-<div class="card-value">0</div>
+<div class="card-value" id="statDiscounts">—</div>
 </div>
 
 </div>
+
+<p id="statsStatus" class="panel-description" aria-live="polite">Loading live dashboard data…</p>
 
 <div class="panel">
 
@@ -997,7 +998,6 @@ Edit the main content visitors see.
 <div class="form-grid">
 
 <div class="form-group full">
-
 <label>
 Hero Heading
 </label>
@@ -1497,7 +1497,6 @@ Promotion Message
 <textarea
 placeholder="Limited-time website design offer."
 ></textarea>
-
 </div>
 
 </div>
@@ -1996,8 +1995,7 @@ Save Social Links
 SEO Settings
 </h2>
 
-<p class="panel-description">
-Control how your website appears in search engines.
+<p class="panel-description">Control how your website appears in search engines.
 </p>
 
 <div class="form-group">
@@ -2496,7 +2494,6 @@ Ready
 </tr>
 
 </tbody>
-
 </table>
 
 </div>
@@ -2772,6 +2769,40 @@ window.location.replace("login.html");
 }
 
 
+/* LIVE DASHBOARD COUNTS */
+async function loadDashboardStats(){
+  const targets = {
+    services: document.getElementById("statServices"),
+    portfolio: document.getElementById("statPortfolio"),
+    enquiries: document.getElementById("statEnquiries"),
+    discounts: document.getElementById("statDiscounts")
+  };
+  const status = document.getElementById("statsStatus");
+  try {
+    const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session) return;
+    const tables = ["services","portfolio","enquiries","discounts"];
+    const results = await Promise.all(tables.map(table =>
+      supabaseClient.from(table).select("*", { count: "exact", head: true })
+    ));
+    let failures = [];
+    results.forEach((result,index) => {
+      if (result.error) {
+        failures.push(tables[index]);
+        targets[tables[index]].textContent = "—";
+      } else {
+        targets[tables[index]].textContent = String(result.count ?? 0);
+      }
+    });
+    status.textContent = failures.length
+      ? "Some counts could not load (" + failures.join(", ") + "). Check the table permissions in Supabase."
+      : "Live data loaded from Supabase.";
+  } catch (error) {
+    status.textContent = "Could not load dashboard data: " + (error.message || "Unknown error");
+  }
+}
+
 /* TEMPORARY SAVE MESSAGE */
 
 function saveMessage(){
@@ -2929,6 +2960,8 @@ business +
 );
 
 }
+
+loadDashboardStats();
 
 </script>
 
