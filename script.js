@@ -14,7 +14,13 @@ async function publicContent(){
  if(portfolio?.length){const host=document.querySelector("#work .projects");if(host)host.innerHTML=portfolio.map(x=>'<article>'+(x.image_url?'<img src="'+safe(x.image_url)+'" alt="'+safe(x.title)+'" style="width:100%;height:150px;object-fit:cover;border-radius:8px">':'')+'<small>'+safe(x.category)+'</small><h3>'+safe(x.title)+'</h3><p>'+safe(x.description)+'</p>'+(x.project_url?'<a href="'+safe(x.project_url)+'" target="_blank" rel="noopener">View project ↗</a>':'')+'</article>').join("")}
  if(faqs?.length){let host=document.querySelector("#faq-public");if(!host){host=document.createElement("section");host.id="faq-public";host.innerHTML='<p class="eyebrow">QUESTIONS</p><h2>Frequently asked <span>questions.</span></h2><div class="faq-list"></div>';document.querySelector("#contact").before(host)}host.querySelector(".faq-list").innerHTML=faqs.map(x=>'<details><summary>'+safe(x.question)+'</summary><p>'+safe(x.answer)+'</p></details>').join("")}
  const home=cfg.homepage||{};if(home.hero_heading){const h=document.querySelector(".hero h1");if(h)h.textContent=home.hero_heading}if(home.hero_description){const p=document.querySelector(".hero .lead");if(p)p.textContent=home.hero_description}
- const brand=cfg.brand||{};if(brand.business_name)document.querySelectorAll(".logo").forEach(x=>x.textContent=brand.business_name+".");
+ const brand=cfg.brand||{};
+ if(brand.business_name)document.querySelectorAll(".logo").forEach(x=>{if(x.classList.contains("logo"))x.textContent=brand.business_name+"."});
+ if(brand.primary_color)document.documentElement.style.setProperty("--primary",brand.primary_color);
+ if(brand.accent_color)document.documentElement.style.setProperty("--accent",brand.accent_color);
+ if(brand.tagline){const footer=document.querySelector("footer p");if(footer)footer.textContent=brand.tagline}
+ if(brand.logo_url){document.querySelectorAll("header .logo,footer .logo").forEach(el=>{el.innerHTML='<img src="'+safe(brand.logo_url)+'" alt="'+safe(brand.business_name||"Sonofthelight")+'" style="max-height:42px;max-width:180px;object-fit:contain">'})}
+
  const pricing=cfg.pricing||{};
  const priceCards=document.querySelectorAll("#pricing .prices article");
  [pricing.starter,pricing.business,pricing.premium].forEach((v,i)=>{if(v&&priceCards[i]){const strong=priceCards[i].querySelector("strong");if(strong)strong.textContent=v}});
