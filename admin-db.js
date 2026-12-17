@@ -32,23 +32,37 @@
   const form=$("#form-"+table);form.onsubmit=async e=>{e.preventDefault();const fd=new FormData(form),payload={};d.fields.forEach(([k,,type])=>{let v=fd.get(k);if(type==="number")payload[k]=v===""?null:Number(v);else if(type==="datetime-local")payload[k]=v?new Date(v).toISOString():null;else payload[k]=v||""});payload.is_active=fd.has("is_active");payload.updated_at=new Date().toISOString();const id=form.dataset.id;const req=id?db.from(table).update(payload).eq("id",id):db.from(table).insert(payload);const {error}=await req;if(error){status($("#status-"+table),"Save failed: "+error.message);return}fill(table,null);await load(table);if(window.loadDashboardStats)loadDashboardStats()};
   $("#cancel-"+table).onclick=()=>fill(table,null);load(table);
  }
+ const settingDefs={
+  brand:{title:"Brand & Logo",fields:[["business_name","Business name","text"],["tagline","Tagline","text"],["logo_url","Logo image URL","url"],["primary_color","Primary colour","text"],["accent_color","Accent colour","text"],["email","Business email","email"],["whatsapp","WhatsApp number","text"]],defaults:{business_name:"Sonofthelight",tagline:"Modern websites that grow your business.",logo_url:"",primary_color:"#2563eb",accent_color:"#38bdf8",email:"rotowaberachah@gmail.com",whatsapp:"+2349039467844"}},
+  homepage:{title:"Homepage",fields:[["hero_heading","Hero heading","text"],["hero_description","Hero description","textarea"],["primary_button","Primary button text","text"],["secondary_button","Secondary button text","text"],["about","About section","textarea"]],defaults:{hero_heading:"Your business doesn't sleep. Your website shouldn't either.",hero_description:"Professional websites designed to help your business look credible, attract customers and grow online.",primary_button:"Start Your Project",secondary_button:"View My Work",about:"Sonofthelight creates modern websites for businesses, entrepreneurs and professionals."}},
+  pricing:{title:"Pricing",fields:[["starter","Starter package","text"],["business","Business package","text"],["premium","Premium package","text"],["maintenance","Maintenance","text"],["message","Custom pricing message","textarea"]],defaults:{starter:"£150",business:"£300",premium:"£500+",maintenance:"£40/month",message:"Need something different? Tell us what you need and we'll create a custom quote."}},
+  social:{title:"Social Links",fields:[["whatsapp","WhatsApp URL","url"],["instagram","Instagram URL","url"],["github","GitHub URL","url"],["facebook","Facebook URL","url"],["reddit","Reddit URL","url"],["tiktok","TikTok URL","url"],["linkedin","LinkedIn URL","url"],["fiverr","Fiverr URL","url"],["email","Business email","email"]],defaults:{whatsapp:"https://wa.me/2349039467844",instagram:"https://www.instagram.com/rotowaberachah",github:"https://github.com/1mojisola",facebook:"",reddit:"",tiktok:"",linkedin:"",fiverr:"",email:"rotowaberachah@gmail.com"}},
+  seo:{title:"SEO",fields:[["title","Page title","text"],["description","Meta description","textarea"],["keywords","Keywords","text"],["image","Social sharing image URL","url"]],defaults:{title:"Sonofthelight — Professional Website Design",description:"Professional website design for businesses, entrepreneurs and professionals.",keywords:"website design, web designer, Nigeria, business websites",image:""}},
+  general:{title:"General Settings",fields:[["website_online","Website online (true/false)","text"],["show_pricing","Show pricing (true/false)","text"],["show_portfolio","Show portfolio (true/false)","text"],["maintenance_mode","Maintenance mode (true/false)","text"],["template","Website template (modern/minimal/premium)","text"]],defaults:{website_online:"true",show_pricing:"true",show_portfolio:"true",maintenance_mode:"false",template:"modern"}}
+ };
  async function loadSettings(){
-  const keys=["brand","homepage","pricing","social","seo","general"];
   const section=$("#settings");if(!section)return;
-  const {data}=await db.from("site_settings").select("*");
-  const obj=Object.fromEntries((data||[]).map(x=>[x.key,x.value]));
-  const panels={
-   brand:{business_name:"Sonofthelight",tagline:"Modern websites that grow your business.",logo_url:"",primary_color:"#2563eb",accent_color:"#38bdf8",email:"rotowaberachah@gmail.com",whatsapp:"+2349039467844"},
-   homepage:{hero_heading:"Your business doesn't sleep. Your website shouldn't either.",hero_description:"Professional websites designed to help your business look credible, attract customers and grow online.",primary_button:"Start Your Project",secondary_button:"View My Work",about:"Sonofthelight creates modern websites for businesses, entrepreneurs and professionals."},
-   pricing:{starter:"£150",business:"£300",premium:"£500+",maintenance:"£40/month",message:"Need something different? Tell us what you need and we'll create a custom quote."},
-   social:{whatsapp:"https://wa.me/2349039467844",instagram:"https://www.instagram.com/rotowaberachah",github:"https://github.com/1mojisola",facebook:"",email:"rotowaberachah@gmail.com"},
-   seo:{title:"Sonofthelight — Professional Website Design",description:"Professional website design for businesses, entrepreneurs and professionals.",keywords:"website design, web designer, Nigeria, business websites",image:""}
-  };
-  for(const [key,defaults] of Object.entries(panels)){
-   const panel=section.querySelector('[data-settings="'+key+'"]');if(!panel)continue;
-   Object.entries(defaults).forEach(([field,def])=>{const el=panel.querySelector('[name="'+field+'"]');if(el)el.value=obj[key]?.[field]??def});
-   const btn=panel.querySelector("[data-save-settings]");if(btn)btn.onclick=async()=>{const value={};panel.querySelectorAll("[name]").forEach(el=>value[el.name]=el.value);const {error}=await db.from("site_settings").upsert({key,value,is_public:true,updated_at:new Date().toISOString()});alert(error?"Save failed: "+error.message:"Settings saved.");};
-  }
+  const {data,error}=await db.from("site_settings").select("*");
+  if(error){section.innerHTML='<div class="panel">Could not load settings: '+esc(error.message)+'</div>';return}
+  const saved=Object.fromEntries((data||[]).map(x=>[x.key,x.value||{}]));
+  const blocks=Object.entries(settingDefs).map(([key,d])=>{
+   const fields=d.fields.map(([name,label,type])=>{
+    const value=saved[key]?.[name]??d.defaults[name]??"";
+    return '<div class="form-group '+(type==="textarea"?"full":"")+'"><label>'+esc(label)+'</label>'+(type==="textarea"?'<textarea name="'+name+'">'+esc(value)+'</textarea>':'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'">')+'</div>';
+   }).join("");
+   return '<div class="panel" data-settings="'+key+'"><h2>'+d.title+'</h2><p class="panel-description">These values are saved to your website database.</p><form class="form-grid" data-settings-form="'+key+'">'+fields+'<div class="form-group full actions"><button class="save" type="submit">Save '+d.title+'</button><span class="panel-description" data-save-status aria-live="polite"></span></div></form></div>';
+  }).join("");
+  section.innerHTML=blocks;
+  section.querySelectorAll("[data-settings-form]").forEach(form=>{
+   form.onsubmit=async e=>{
+    e.preventDefault();const key=form.dataset.settingsForm;const value={};
+    new FormData(form).forEach((v,k)=>value[k]=v);
+    if(key==="general")for(const k of Object.keys(value))value[k]=String(value[k]).toLowerCase()==="true";
+    const statusEl=form.querySelector("[data-save-status]");status(statusEl,"Saving…");
+    const {error}=await db.from("site_settings").upsert({key,value,is_public:true,updated_at:new Date().toISOString()},{onConflict:"key"});
+    status(statusEl,error?"Save failed: "+error.message:"Saved successfully.");
+   };
+  });
  }
  async function enquiries(){
   const section=$("#enquiries");if(!section)return;
