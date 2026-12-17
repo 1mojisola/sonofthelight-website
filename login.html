@@ -150,10 +150,20 @@ Sign in to manage your Sonofthelight website and business.
 Sign In
 </button>
 
+<button id="forgotButton" type="button" style="margin-top:12px;background:transparent;border:1px solid #29415e;color:#9bc9ff">
+Forgot password? Send reset email
+</button>
+
 <div id="loading" class="loading">
 Signing you in...
 </div>
 
+</form>
+
+<form id="resetForm" style="display:none">
+<label>New password</label>
+<input id="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+<button id="resetButton" type="submit">Save New Password</button>
 </form>
 
 </div>
@@ -181,9 +191,59 @@ document.getElementById("error");
 const loginButton =
 document.getElementById("loginButton");
 
-const loading =
-document.getElementById("loading");
+const loading = document.getElementById("loading");
+const forgotButton = document.getElementById("forgotButton");
+const resetForm = document.getElementById("resetForm");
+const resetButton = document.getElementById("resetButton");
 
+function showMessage(message, isError=true) {
+  errorBox.textContent = message;
+  errorBox.style.display = "block";
+  errorBox.style.background = isError ? "#351820" : "#123323";
+  errorBox.style.borderColor = isError ? "#64303b" : "#286044";
+  errorBox.style.color = isError ? "#ffb4c0" : "#a7f3c0";
+}
+
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    form.style.display = "none";
+    resetForm.style.display = "block";
+    errorBox.style.display = "none";
+    document.querySelector(".description").textContent = "Choose a new password for your Sonofthelight admin account.";
+  }
+});
+
+forgotButton.addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+  if (!email) { showMessage("Enter your account email first."); return; }
+  forgotButton.disabled = true;
+  forgotButton.textContent = "Sending reset email…";
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + "/login.html"
+  });
+  forgotButton.disabled = false;
+  forgotButton.textContent = "Forgot password? Send reset email";
+  if (error) showMessage(error.message);
+  else showMessage("If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.", false);
+});
+
+resetForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = document.getElementById("newPassword").value;
+  if (password.length < 8) { showMessage("Use at least 8 characters."); return; }
+  resetButton.disabled = true;
+  resetButton.textContent = "Updating…";
+  const { error } = await supabaseClient.auth.updateUser({ password });
+  resetButton.disabled = false;
+  resetButton.textContent = "Save New Password";
+  if (error) showMessage(error.message);
+  else {
+    showMessage("Password updated. You can now sign in with your new password.", false);
+    resetForm.style.display = "none";
+    form.style.display = "block";
+    document.getElementById("password").value = "";
+  }
+});
 
 form.addEventListener("submit", async function(event) {
 
