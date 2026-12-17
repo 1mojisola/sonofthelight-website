@@ -1,0 +1,65 @@
+/* Sonofthelight live admin data manager */
+(() => {
+ const URL="https://oughvnubnadulfpxkkxn.supabase.co";
+ const KEY="sb_publishable_5iS7u0vVMbQmJdVMlqiBqw_FhIs13so";
+ const db=window.supabase.createClient(URL,KEY);
+ const $=(s,r=document)=>r.querySelector(s);
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const money=(v,c="GBP")=>v==null?"Custom":new Intl.NumberFormat("en-GB",{style:"currency",currency:c,maximumFractionDigits:2}).format(v);
+ const defs={
+ services:{title:"Services",fields:[["name","Service name","text",true],["description","Description","textarea"],["price","Price (number)","number"],["currency","Currency (GBP, NGN, USD)","text"],["category","Category","text"]],cols:["name","description","price","currency","is_active"],defaults:{currency:"GBP",category:"website"}},
+ portfolio:{title:"Portfolio",fields:[["title","Project name","text",true],["description","Description","textarea"],["category","Category","text"],["image_url","Image URL","url"],["project_url","Project URL","url"]],cols:["title","category","project_url","is_active"],defaults:{}},
+ discounts:{title:"Discounts",fields:[["title","Offer name","text",true],["code","Code","text"],["description","Promotion message","textarea"],["discount_type","Type (percentage/fixed)","text"],["amount","Amount","number"],["starts_at","Start date/time","datetime-local"],["ends_at","End date/time","datetime-local"]],cols:["title","code","discount_type","amount","is_active"],defaults:{discount_type:"percentage"}},
+ testimonials:{title:"Testimonials",fields:[["client_name","Client name","text",true],["company","Business","text"],["role","Role","text"],["content","Testimonial","textarea",true],["rating","Rating (1–5)","number"],["avatar_url","Avatar URL","url"]],cols:["client_name","company","content","rating","is_active"],defaults:{}},
+ faqs:{title:"FAQs",fields:[["question","Question","text",true],["answer","Answer","textarea",true]],cols:["question","answer","is_active"],defaults:{}}
+ };
+ const status=(el,msg)=>{if(el)el.textContent=msg};
+ async function admin(){const {data:{session}}=await db.auth.getSession(); if(!session)return null;return session}
+ async function load(table){
+  const host=$("#db-"+table); if(!host)return;
+  const {data,error}=await db.from(table).select("*").order("created_at",{ascending:false});
+  if(error){status($("#status-"+table),"Error: "+error.message);return}
+  const d=defs[table];
+  host.innerHTML='<div class="table-wrap"><table><thead><tr>'+d.cols.map(c=>'<th>'+esc(c.replaceAll("_"," "))+'</th>').join("")+'<th>Actions</th></tr></thead><tbody>'+data.map(row=>'<tr>'+d.cols.map(c=>'<td>'+esc(c==="price"?money(row[c],row.currency):row[c]===true?"Active":row[c]===false?"Hidden":row[c])+'</td>').join("")+'<td><button class="secondary" data-edit="'+row.id+'">Edit</button> <button class="danger" data-delete="'+row.id+'">Delete</button></td></tr>').join("")+'</tbody></table></div>';
+  host.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>fill(table,data.find(x=>x.id===b.dataset.edit)));
+  host.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this item?"))return;const {error}=await db.from(table).delete().eq("id",b.dataset.delete);if(error)alert(error.message);else load(table)});
+  status($("#status-"+table),data.length+" record(s) loaded.");
+ }
+ function fill(table,row){const form=$("#form-"+table);form.dataset.id=row?.id||"";defs[table].fields.forEach(([k])=>{const el=form.elements[k];if(el)el.value=row?.[k]??defs[table].defaults[k]??""});const b=form.querySelector("button[type=submit]");b.textContent=row?"Update":"Add "+defs[table].title.slice(0,-1)}
+ function mount(table){
+  const section=$("#"+table);if(!section)return;
+  const d=defs[table];section.innerHTML='<div class="panel"><h2>'+d.title+' Manager</h2><p class="panel-description">Changes save directly to your Supabase database.</p><form id="form-'+table+'" class="form-grid">'+d.fields.map(([k,label,type,required])=>'<div class="form-group '+(type==="textarea"?"full":"")+'"><label>'+esc(label)+'</label>'+(type==="textarea"?'<textarea name="'+k+'" '+(required?"required":"")+'></textarea>':'<input name="'+k+'" type="'+type+'" '+(required?"required":"")+(type==="number"?' step="any"':'')+' >')+'</div>').join("")+'<div class="form-group full"><label><input name="is_active" type="checkbox" checked style="width:auto"> Visible on public website</label></div><div class="form-group full actions"><button class="save" type="submit">Add '+d.title.slice(0,-1)+'</button><button class="secondary" type="button" id="cancel-'+table+'">Clear form</button></div></form><p id="status-'+table+'" class="panel-description" aria-live="polite"></p></div><div class="panel"><h2>Saved '+d.title+'</h2><div id="db-'+table+'">Loading…</div></div>';
+  const form=$("#form-"+table);form.onsubmit=async e=>{e.preventDefault();const fd=new FormData(form),payload={};d.fields.forEach(([k,,type])=>{let v=fd.get(k);if(type==="number")payload[k]=v===""?null:Number(v);else if(type==="datetime-local")payload[k]=v?new Date(v).toISOString():null;else payload[k]=v||""});payload.is_active=fd.has("is_active");payload.updated_at=new Date().toISOString();const id=form.dataset.id;const req=id?db.from(table).update(payload).eq("id",id):db.from(table).insert(payload);const {error}=await req;if(error){status($("#status-"+table),"Save failed: "+error.message);return}fill(table,null);await load(table);if(window.loadDashboardStats)loadDashboardStats()};
+  $("#cancel-"+table).onclick=()=>fill(table,null);load(table);
+ }
+ async function loadSettings(){
+  const keys=["brand","homepage","pricing","social","seo","general"];
+  const section=$("#settings");if(!section)return;
+  const {data}=await db.from("site_settings").select("*");
+  const obj=Object.fromEntries((data||[]).map(x=>[x.key,x.value]));
+  const panels={
+   brand:{business_name:"Sonofthelight",tagline:"Modern websites that grow your business.",logo_url:"",primary_color:"#2563eb",accent_color:"#38bdf8",email:"rotowaberachah@gmail.com",whatsapp:"+2349039467844"},
+   homepage:{hero_heading:"Your business doesn't sleep. Your website shouldn't either.",hero_description:"Professional websites designed to help your business look credible, attract customers and grow online.",primary_button:"Start Your Project",secondary_button:"View My Work",about:"Sonofthelight creates modern websites for businesses, entrepreneurs and professionals."},
+   pricing:{starter:"£150",business:"£300",premium:"£500+",maintenance:"£40/month",message:"Need something different? Tell us what you need and we'll create a custom quote."},
+   social:{whatsapp:"https://wa.me/2349039467844",instagram:"https://www.instagram.com/rotowaberachah",github:"https://github.com/1mojisola",facebook:"",email:"rotowaberachah@gmail.com"},
+   seo:{title:"Sonofthelight — Professional Website Design",description:"Professional website design for businesses, entrepreneurs and professionals.",keywords:"website design, web designer, Nigeria, business websites",image:""}
+  };
+  for(const [key,defaults] of Object.entries(panels)){
+   const panel=section.querySelector('[data-settings="'+key+'"]');if(!panel)continue;
+   Object.entries(defaults).forEach(([field,def])=>{const el=panel.querySelector('[name="'+field+'"]');if(el)el.value=obj[key]?.[field]??def});
+   const btn=panel.querySelector("[data-save-settings]");if(btn)btn.onclick=async()=>{const value={};panel.querySelectorAll("[name]").forEach(el=>value[el.name]=el.value);const {error}=await db.from("site_settings").upsert({key,value,is_public:true,updated_at:new Date().toISOString()});alert(error?"Save failed: "+error.message:"Settings saved.");};
+  }
+ }
+ async function enquiries(){
+  const section=$("#enquiries");if(!section)return;
+  section.innerHTML='<div class="panel"><h2>Customer Enquiries</h2><p class="panel-description">New enquiries submitted through the public website.</p><div id="enquiryRows">Loading…</div></div>';
+  const {data,error}=await db.from("enquiries").select("*").order("created_at",{ascending:false});
+  if(error){$("#enquiryRows").textContent=error.message;return}
+  $("#enquiryRows").innerHTML='<div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Business</th><th>Service</th><th>Message</th><th>Status</th><th>Received</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+esc(x.name)+'</td><td><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></td><td>'+esc(x.business_name)+'</td><td>'+esc(x.service)+'</td><td>'+esc(x.message)+'</td><td><select data-status="'+x.id+'">'+["new","contacted","in_progress","converted","closed","spam"].map(s=>'<option '+(s===x.status?"selected":"")+'>'+s+'</option>').join("")+'</select></td><td>'+new Date(x.created_at).toLocaleString()+'</td></tr>').join("")+'</tbody></table></div>';
+  $("#enquiryRows").querySelectorAll("[data-status]").forEach(el=>el.onchange=async()=>{const {error}=await db.from("enquiries").update({status:el.value,updated_at:new Date().toISOString()}).eq("id",el.dataset.status);if(error)alert(error.message)});
+ }
+ window.loadDashboardStats=async()=>{const pairs=[["services","statServices"],["portfolio","statPortfolio"],["enquiries","statEnquiries"],["discounts","statDiscounts"]];for(const [t,id] of pairs){const {count,error}=await db.from(t).select("*",{count:"exact",head:true});$("#"+id).textContent=error?"!":count??0}status($("#statsStatus"),"Live database connected.")};
+ window.saveMessage=()=>alert("Use the database manager fields to save changes.");
+ window.selectTemplate=el=>{document.querySelectorAll(".template").forEach(x=>x.classList.remove("selected"));el.classList.add("selected")};
+ document.addEventListener("DOMContentLoaded",async()=>{if(!await admin())return;Object.keys(defs).forEach(mount);loadSettings();enquiries();loadDashboardStats()});
+})();
