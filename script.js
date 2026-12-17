@@ -16,7 +16,7 @@ async function publicContent(){
  const home=cfg.homepage||{};if(home.hero_heading){const h=document.querySelector(".hero h1");if(h)h.textContent=home.hero_heading}if(home.hero_description){const p=document.querySelector(".hero .lead");if(p)p.textContent=home.hero_description}
  const brand=cfg.brand||{};
  if(brand.business_name)document.querySelectorAll(".logo").forEach(x=>{if(x.classList.contains("logo"))x.textContent=brand.business_name+"."});
- if(brand.primary_color)document.documentElement.style.setProperty("--primary",brand.primary_color);
+ if(brand.primary_color)document.documentElement.style.setProperty("--light",brand.primary_color);
  if(brand.accent_color)document.documentElement.style.setProperty("--accent",brand.accent_color);
  if(brand.tagline){const footer=document.querySelector("footer p");if(footer)footer.textContent=brand.tagline}
  if(brand.logo_url){document.querySelectorAll("header .logo,footer .logo").forEach(el=>{el.innerHTML='<img src="'+safe(brand.logo_url)+'" alt="'+safe(brand.business_name||"Sonofthelight")+'" style="max-height:42px;max-width:180px;object-fit:contain">'})}
