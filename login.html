@@ -219,7 +219,7 @@ forgotButton.addEventListener("click", async () => {
   forgotButton.disabled = true;
   forgotButton.textContent = "Sending reset email…";
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + "/login.html"
+    redirectTo: "https://sonofthelight-website.vercel.app/login.html"
   });
   forgotButton.disabled = false;
   forgotButton.textContent = "Forgot password? Send reset email";
