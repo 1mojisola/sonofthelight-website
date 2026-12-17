@@ -15,6 +15,30 @@ async function publicContent(){
  if(faqs?.length){let host=document.querySelector("#faq-public");if(!host){host=document.createElement("section");host.id="faq-public";host.innerHTML='<p class="eyebrow">QUESTIONS</p><h2>Frequently asked <span>questions.</span></h2><div class="faq-list"></div>';document.querySelector("#contact").before(host)}host.querySelector(".faq-list").innerHTML=faqs.map(x=>'<details><summary>'+safe(x.question)+'</summary><p>'+safe(x.answer)+'</p></details>').join("")}
  const home=cfg.homepage||{};if(home.hero_heading){const h=document.querySelector(".hero h1");if(h)h.textContent=home.hero_heading}if(home.hero_description){const p=document.querySelector(".hero .lead");if(p)p.textContent=home.hero_description}
  const brand=cfg.brand||{};if(brand.business_name)document.querySelectorAll(".logo").forEach(x=>x.textContent=brand.business_name+".");
+ const pricing=cfg.pricing||{};
+ const priceCards=document.querySelectorAll("#pricing .prices article");
+ [pricing.starter,pricing.business,pricing.premium].forEach((v,i)=>{if(v&&priceCards[i]){const strong=priceCards[i].querySelector("strong");if(strong)strong.textContent=v}});
+ if(pricing.message){let p=document.querySelector("#pricing .pricing-message");if(!p){p=document.createElement("p");p.className="pricing-message";document.querySelector("#pricing .prices")?.after(p)}if(p)p.textContent=pricing.message}
+ const social=cfg.social||{};
+ const socialMap={instagram:social.instagram,github:social.github,facebook:social.facebook};
+ Object.entries(socialMap).forEach(([name,url])=>{if(!url)return;document.querySelectorAll('a[href*="'+name+'"]').forEach(a=>a.href=url)});
+ if(social.whatsapp){document.querySelectorAll('a[href*="wa.me"]').forEach(a=>a.href=social.whatsapp)}
+ if(social.email){document.querySelectorAll('a[href^="mailto:"]').forEach(a=>a.href="mailto:"+social.email)}
+ const seo=cfg.seo||{};
+ if(seo.title){document.title=seo.title;let m=document.querySelector('meta[property="og:title"]');if(!m){m=document.createElement("meta");m.setAttribute("property","og:title");document.head.appendChild(m)}m.content=seo.title}
+ if(seo.description){let m=document.querySelector('meta[name="description"]');if(!m){m=document.createElement("meta");m.name="description";document.head.appendChild(m)}m.content=seo.description}
+ if(seo.keywords){let m=document.querySelector('meta[name="keywords"]');if(!m){m=document.createElement("meta");m.name="keywords";document.head.appendChild(m)}m.content=seo.keywords}
+ if(seo.image){let m=document.querySelector('meta[property="og:image"]');if(!m){m=document.createElement("meta");m.setAttribute("property","og:image");document.head.appendChild(m)}m.content=seo.image}
+ const general=cfg.general||{};
+ if(general.show_pricing===false){const el=document.querySelector("#pricing");if(el)el.hidden=true}
+ if(general.show_portfolio===false){const el=document.querySelector("#work");if(el)el.hidden=true}
+ if(general.website_online===false||general.maintenance_mode===true){document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;padding:30px;background:#070b12;color:#fff;text-align:center;font-family:Arial"><div><h1>Sonofthelight is temporarily unavailable</h1><p>Please check back soon.</p></div></main>'}
+ const homeButtons=cfg.homepage||{};
+ const ctas=document.querySelectorAll(".hero .actions a");
+ if(homeButtons.primary_button&&ctas[0])ctas[0].textContent=homeButtons.primary_button+" ↗";
+ if(homeButtons.secondary_button&&ctas[1])ctas[1].textContent=homeButtons.secondary_button;
+ if(homeButtons.about){const about=document.querySelector("#about .split div:last-child p");if(about)about.textContent=homeButtons.about}
+
 }
 document.addEventListener("DOMContentLoaded",()=>{
  publicContent();
