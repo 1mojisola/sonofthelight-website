@@ -45,14 +45,15 @@
   const {data,error}=await db.from("site_settings").select("*");
   if(error){section.innerHTML='<div class="panel">Could not load settings: '+esc(error.message)+'</div>';return}
   const saved=Object.fromEntries((data||[]).map(x=>[x.key,x.value||{}]));
-  const blocks=Object.entries(settingDefs).map(([key,d])=>{
+  for(const [key,d] of Object.entries(settingDefs)){
    const fields=d.fields.map(([name,label,type])=>{
     const value=saved[key]?.[name]??d.defaults[name]??"";
     return '<div class="form-group '+(type==="textarea"?"full":"")+'"><label>'+esc(label)+'</label>'+(type==="textarea"?'<textarea name="'+name+'">'+esc(value)+'</textarea>':'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'">')+'</div>';
    }).join("");
-   return '<div class="panel" data-settings="'+key+'"><h2>'+d.title+'</h2><p class="panel-description">These values are saved to your website database.</p><form class="form-grid" data-settings-form="'+key+'">'+fields+'<div class="form-group full actions"><button class="save" type="submit">Save '+d.title+'</button><span class="panel-description" data-save-status aria-live="polite"></span></div></form></div>';
-  }).join("");
-  section.innerHTML=blocks;
+   const panel='<div class="panel" data-settings="'+key+'"><h2>'+d.title+'</h2><p class="panel-description">These values are saved to your website database.</p><form class="form-grid" data-settings-form="'+key+'">'+fields+'<div class="form-group full actions"><button class="save" type="submit">Save '+d.title+'</button><span class="panel-description" data-save-status aria-live="polite"></span></div></form></div>';
+   const target=key==="general"?$("#settings"):$("#"+key);
+   if(target)target.innerHTML=panel;
+  }
   section.querySelectorAll("[data-settings-form]").forEach(form=>{
    form.onsubmit=async e=>{
     e.preventDefault();const key=form.dataset.settingsForm;const value={};
